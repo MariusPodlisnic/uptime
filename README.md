@@ -80,8 +80,8 @@ flowchart LR
       OUTAGE --> OPERATIONAL: Healthy recovery across regions\n(Resolves Incident + Fires Resolved Alert)
   ```
 - **Signed Outbound Alerts**: Dispatches **HMAC-SHA256 signed Webhooks** (`X-UptimePulse-Signature`), rich **Discord embeds**, and **Email notifications** on `INCIDENT_OPENED` and `INCIDENT_RESOLVED` transitions, with delivery audit logs and one-click test alerts.
-- **Real-Time SSE Streaming**: Redis Pub/Sub fans out live probe checks, status changes, and incident transitions to both the authenticated Admin Console and unauthenticated Public Status Pages over native browser `EventSource` without polling.
-- **Multi-Tenant Public Status Pages**: Unauthenticated `/status/:slug` pages plus custom domain / subdomain resolution (`/api/v1/public/status/resolve?host=...`) with interactive 90-day SVG uptime bars and live incident timelines.
+- **Multi-Tenant Public Status Pages & Live SVG Badges**: Unauthenticated `/status/:slug` pages, automatic custom domain / subdomain routing (`/api/v1/public/status/resolve?host=...`), and embeddable live SVG status badges (`GET /api/v1/public/status/{slug}/badge.svg`) with interactive 90-day SVG uptime bars and incident timelines.
+- **Real-Time SSE Streaming & Toasts**: Redis Pub/Sub fans out live probe checks, status changes, and incident transitions to both the authenticated Admin Console (with slide-in incident & webhook toast notifications) and unauthenticated Public Status Pages over native browser `EventSource` without polling.
 - **Interactive Chaos Engineering Demo Lab**: Built-in `/api/v1/chaos/*` endpoints and UI presets let evaluators inject HTTP 500 outages, 1.45s latency spikes, corrupted JSON payloads, or flapping failures with one click—and watch verified HMAC-SHA256 webhooks arrive live.
 
 ---
@@ -174,7 +174,7 @@ Once all services are healthy (~30–45s on first build):
 
 ## Development & Testing
 
-### Backend Unit & WireMock Integration Tests
+### Backend Unit, WireMock & Testcontainers Integration Tests
 
 ```bash
 cd backend
@@ -184,6 +184,7 @@ cd backend
 Includes:
 - `ProbeEngineIntegrationTest` (WireMock): HTTP 200 + JSON assertions, HTTP 503 failure, latency SLA degradation, read timeouts, TCP socket probe, and expired X.509 SSL certificate detection.
 - `IncidentStateMachineServiceTest`: Anti-flapping single-failure `DEGRADED` behavior, multi-region 2-failure `OUTAGE` + incident opening + alert dispatch, and automatic recovery resolution.
+- `ControlPlaneIntegrationTest` (Testcontainers): Spins up real `timescale/timescaledb:latest-pg17` and `redis:7-alpine` containers to verify Flyway hypertable/continuous-aggregate migrations, atomic Lua ZSET claiming, JWT + `X-API-Key` auth, anti-flapping state transitions, TimescaleDB latency percentiles, public status pages, and `/badge.svg`.
 - `HmacSignerTest`: Constant-time HMAC-SHA256 webhook signature verification.
 
 ### Frontend Development & OpenAPI Typegen
@@ -196,7 +197,17 @@ npm run build             # Production zoneless Angular build
 npm run generate:api      # Regenerate TypeScript types from /v3/api-docs
 ```
 
-### Virtual Threads Benchmark Characteristics
+### Java 21 Virtual Threads Probe Benchmark
 
-- Each probe worker runs an unbounded `Executors.newVirtualThreadPerTaskExecutor()` backed by Java 21 Virtual Threads (`spring.threads.virtual.enabled=true`) and JDK `HttpClient`.
-- Because HTTP/TLS socket waits unmount virtual threads from carrier platform threads, a single 256MB Alpine container comfortably sustains **1,000+ concurrent probe checks/sec** without OS thread-pool exhaustion, while the Lua-backed Redis ZSET guarantees zero duplicate probe claims across horizontal worker replicas.
+Measured reproducibly inside `eclipse-temurin:21-alpine` via `ProbeEngineVirtualThreadsBenchmarkTest` (**500 concurrent HTTP+JSON probes** against a `50ms` I/O-bound target):
+
+| Executor | Wall Time | Throughput | p50 | p95 | p99 | Heap Used |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fixed Platform Pool (16 threads) | 3,013 ms | 165.9 probes/sec | 94 ms | 99 ms | 100 ms | 28 MB |
+| **Java 21 Virtual Threads** | **132 ms** | **3,787.9 probes/sec** | **94 ms** | **108 ms** | **120 ms** | **51 MB** |
+
+- **22.83x speedup** over a fixed 16-thread platform pool with only 51 MB heap, because blocking HTTP/TLS socket waits unmount virtual threads from carrier OS threads.
+- Run it yourself:
+  ```bash
+  cd backend && ./mvnw -pl common test -Dtest=ProbeEngineVirtualThreadsBenchmarkTest
+  ```
