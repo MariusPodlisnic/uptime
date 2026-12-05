@@ -1,5 +1,7 @@
 # UptimePulse — Distributed Status Page & Incident Manager
 
+[![CI](https://github.com/MariusPodlisnic/uptime/actions/workflows/ci.yml/badge.svg)](https://github.com/MariusPodlisnic/uptime/actions/workflows/ci.yml)
+
 A production-grade, multi-region API monitoring, incident management, and live public status page platform built with **Java 21 (Virtual Threads)**, **Spring Boot 4.2**, **PostgreSQL 17 + TimescaleDB**, **Redis 7**, and **Angular (Standalone + Zoneless + Signals + Tailwind CSS + Apache ECharts)**.
 
 ---

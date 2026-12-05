@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    name: Backend (Java 21 · Maven · WireMock · Testcontainers)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Run unit, WireMock & Testcontainers integration tests
+        working-directory: backend
+        run: ./mvnw -B test
+
+  frontend:
+    name: Frontend (Angular Zoneless · Strict Typecheck & Production Build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+
+      - name: Angular strict template & TypeScript typecheck
+        working-directory: frontend
+        run: npx ngc -p tsconfig.app.json --noEmit
+
+      - name: Production build
+        working-directory: frontend
+        run: npm run build
