@@ -181,6 +181,15 @@ class ControlPlaneIntegrationTest {
         assertThat(publicRecovered.path("activeIncidents").size()).isZero();
         assertThat(publicRecovered.path("recentIncidents").size()).isEqualTo(1);
 
+        // 8b. Embeddable live SVG status badge
+        HttpResponse<String> badgeRes = get("/api/v1/public/status/integration-labs/badge.svg", null, null);
+        assertThat(badgeRes.statusCode()).isEqualTo(200);
+        assertThat(badgeRes.headers().firstValue("content-type").orElse("")).contains("image/svg+xml");
+        assertThat(badgeRes.body())
+                .startsWith("<svg")
+                .contains("Integration Labs")
+                .contains("operational");
+
         // 9. TimescaleDB time-series metrics query (p50/p95/p99 + 90-day uptime bars)
         HttpResponse<String> metricsRes = get("/api/v1/monitors/" + monitorId + "/metrics?range=24h", accessToken, null);
         assertThat(metricsRes.statusCode()).isEqualTo(200);

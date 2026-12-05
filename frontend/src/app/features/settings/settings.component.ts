@@ -79,6 +79,52 @@ import { ApiKeyView, CreatedApiKeyResponse } from '../../core/models/api.models'
         </div>
       </form>
 
+      <!-- Embeddable Live Status Badge -->
+      <div class="rounded-2xl border border-slate-800 bg-surface-900 p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-semibold text-white">Embeddable Live Status Badge</h2>
+            <p class="text-xs text-slate-400">
+              Drop a live, auto-updating SVG badge into your GitHub README or documentation
+            </p>
+          </div>
+          <img
+            [src]="badgePreviewUrl()"
+            alt="Live Status Badge Preview"
+            class="h-[22px] rounded shadow"
+          />
+        </div>
+
+        <div class="space-y-2.5">
+          <div>
+            <div class="mb-1 flex items-center justify-between text-[11px] text-slate-400">
+              <span>Markdown</span>
+              <button
+                type="button"
+                (click)="copy(badgeMarkdown())"
+                class="rounded bg-slate-800 px-2 py-0.5 font-mono text-[10px] text-emerald-300 hover:bg-slate-700"
+              >
+                Copy Markdown
+              </button>
+            </div>
+            <pre class="overflow-x-auto rounded-lg border border-slate-800 bg-surface-950 p-2.5 font-mono text-[11px] text-slate-300">{{ badgeMarkdown() }}</pre>
+          </div>
+          <div>
+            <div class="mb-1 flex items-center justify-between text-[11px] text-slate-400">
+              <span>HTML</span>
+              <button
+                type="button"
+                (click)="copy(badgeHtml())"
+                class="rounded bg-slate-800 px-2 py-0.5 font-mono text-[10px] text-cyan-300 hover:bg-slate-700"
+              >
+                Copy HTML
+              </button>
+            </div>
+            <pre class="overflow-x-auto rounded-lg border border-slate-800 bg-surface-950 p-2.5 font-mono text-[11px] text-slate-300">{{ badgeHtml() }}</pre>
+          </div>
+        </div>
+      </div>
+
       <!-- Headless CI/CD API Keys -->
       <div class="rounded-2xl border border-slate-800 bg-surface-900 p-6 space-y-5">
         <div>
@@ -212,5 +258,22 @@ export class SettingsComponent implements OnInit {
 
   copy(text: string): void {
     navigator.clipboard?.writeText(text);
+  }
+
+  badgePreviewUrl(): string {
+    const slug = this.auth.workspace()?.slug || 'acme-corp';
+    return `/api/v1/public/status/${encodeURIComponent(slug)}/badge.svg`;
+  }
+
+  badgeMarkdown(): string {
+    const slug = this.auth.workspace()?.slug || 'acme-corp';
+    const origin = window.location.origin;
+    return `[![Status](${origin}/api/v1/public/status/${slug}/badge.svg)](${origin}/status/${slug})`;
+  }
+
+  badgeHtml(): string {
+    const slug = this.auth.workspace()?.slug || 'acme-corp';
+    const origin = window.location.origin;
+    return `<a href="${origin}/status/${slug}"><img src="${origin}/api/v1/public/status/${slug}/badge.svg" alt="Service Status" /></a>`;
   }
 }

@@ -203,7 +203,25 @@ import { UptimeBarComponent } from '../../shared/components/uptime-bar.component
       </main>
 
       <footer class="border-t border-slate-800/80 py-6 text-center text-xs text-slate-500">
-        Powered by <span class="font-semibold text-slate-300">UptimePulse</span> · Multi-Region Distributed Probes &amp; TimescaleDB
+        <div class="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 px-4 sm:flex-row sm:px-6">
+          <span>
+            Powered by <span class="font-semibold text-slate-300">UptimePulse</span> · Multi-Region Distributed Probes &amp; TimescaleDB
+          </span>
+          @if (page(); as data) {
+            <button
+              type="button"
+              (click)="copyBadgeMarkdown(data.workspace.slug)"
+              class="inline-flex items-center gap-2 rounded-lg border border-slate-800 bg-surface-900 px-2.5 py-1 text-[11px] text-slate-300 transition hover:border-slate-700 hover:text-white"
+            >
+              <img
+                [src]="'/api/v1/public/status/' + data.workspace.slug + '/badge.svg'"
+                alt="Live status badge"
+                class="h-[18px] rounded"
+              />
+              <span>{{ badgeCopied() ? '✓ Markdown Copied' : 'Copy Badge' }}</span>
+            </button>
+          }
+        </div>
       </footer>
     </div>
   `,
@@ -218,6 +236,7 @@ export class PublicStatusComponent implements OnInit, OnDestroy {
   readonly notFound = signal(false);
   readonly page = signal<PublicStatusPageResponse | null>(null);
   readonly liveConnected = signal(false);
+  readonly badgeCopied = signal(false);
 
   private stream: EventSource | null = null;
 
@@ -353,5 +372,13 @@ export class PublicStatusComponent implements OnInit, OnDestroy {
     const mins = Math.floor(seconds / 60);
     if (mins < 60) return `${mins}m`;
     return `${Math.floor(mins / 60)}h ${mins % 60}m`;
+  }
+
+  copyBadgeMarkdown(slug: string): void {
+    const origin = window.location.origin;
+    const md = `[![Status](${origin}/api/v1/public/status/${slug}/badge.svg)](${origin}/status/${slug})`;
+    navigator.clipboard?.writeText(md);
+    this.badgeCopied.set(true);
+    setTimeout(() => this.badgeCopied.set(false), 2000);
   }
 }

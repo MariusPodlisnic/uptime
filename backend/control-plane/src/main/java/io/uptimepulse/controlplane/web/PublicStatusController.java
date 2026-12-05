@@ -15,8 +15,10 @@ import io.uptimepulse.controlplane.repository.WorkspaceRepository;
 import io.uptimepulse.controlplane.service.MonitorService;
 import io.uptimepulse.controlplane.service.SseHubService;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -148,6 +150,90 @@ public class PublicStatusController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Status page not found for slug: " + slug);
         }
         return sseHubService.subscribePublicStatus(normalized);
+    }
+
+    @GetMapping(value = "/status/{slug}/badge.svg", produces = "image/svg+xml;charset=UTF-8")
+    public ResponseEntity<String> statusBadgeSvg(
+            @PathVariable String slug,
+            @RequestParam(required = false) String label
+    ) {
+        Workspace ws = workspaceRepository.findBySlug(slug.trim().toLowerCase())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Status page not found for slug: " + slug));
+
+        PublicStatusPageResponse page = buildStatusPage(ws);
+        String leftText = (label != null && !label.isBlank()) ? label.trim() : ws.getName();
+        String statusWord = switch (page.overallStatus()) {
+            case "OPERATIONAL" -> "operational";
+            case "DEGRADED" -> "degraded";
+            case "PARTIAL_OUTAGE" -> "partial outage";
+            default -> "major outage";
+        };
+        String rightText = String.format("%s · %.2f%%", statusWord, page.overallUptime90dPct());
+        String rightColor = switch (page.overallStatus()) {
+            case "OPERATIONAL" -> "#10b981";
+            case "DEGRADED" -> "#f59e0b";
+            default -> "#f43f5e";
+        };
+
+        String svg = renderStatusBadgeSvg(leftText, rightText, rightColor);
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noCache().mustRevalidate())
+                .header("Content-Type", "image/svg+xml;charset=UTF-8")
+                .body(svg);
+    }
+
+    static String renderStatusBadgeSvg(String leftLabel, String rightLabel, String rightHexColor) {
+        String leftEsc = escapeXml(leftLabel);
+        String rightEsc = escapeXml(rightLabel);
+        int leftWidth = Math.max(54, leftLabel.length() * 7 + 18);
+        int rightWidth = Math.max(88, rightLabel.length() * 6 + 26);
+        int totalWidth = leftWidth + rightWidth;
+        int leftCenter = leftWidth / 2;
+        int rightCenter = leftWidth + (rightWidth / 2);
+
+        return """
+                <svg xmlns="http://www.w3.org/2000/svg" width="%d" height="22" role="img" aria-label="%s: %s">
+                  <title>%s: %s</title>
+                  <linearGradient id="s" x2="0" y2="100%%">
+                    <stop offset="0" stop-color="#fff" stop-opacity=".12"/>
+                    <stop offset="1" stop-opacity=".12"/>
+                  </linearGradient>
+                  <clipPath id="r">
+                    <rect width="%d" height="22" rx="4" fill="#fff"/>
+                  </clipPath>
+                  <g clip-path="url(#r)">
+                    <rect width="%d" height="22" fill="#0f172a"/>
+                    <rect x="%d" width="%d" height="22" fill="%s"/>
+                    <rect width="%d" height="22" fill="url(#s)"/>
+                  </g>
+                  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" text-rendering="geometricPrecision" font-size="11">
+                    <text x="%d" y="15" fill="#010101" fill-opacity=".3">%s</text>
+                    <text x="%d" y="14" fill="#e2e8f0">%s</text>
+                    <text x="%d" y="15" fill="#010101" fill-opacity=".35">%s</text>
+                    <text x="%d" y="14" fill="#ffffff" font-weight="600">%s</text>
+                  </g>
+                </svg>
+                """.formatted(
+                totalWidth, leftEsc, rightEsc,
+                leftEsc, rightEsc,
+                totalWidth,
+                leftWidth,
+                leftWidth, rightWidth, rightHexColor,
+                totalWidth,
+                leftCenter, leftEsc,
+                leftCenter, leftEsc,
+                rightCenter, rightEsc,
+                rightCenter, rightEsc
+        );
+    }
+
+    private static String escapeXml(String input) {
+        if (input == null) return "";
+        return input.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;")
+                .replace("'", "&apos;");
     }
 
     private PublicStatusPageResponse buildStatusPage(Workspace ws) {
