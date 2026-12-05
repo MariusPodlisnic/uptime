@@ -1,10 +1,12 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
+import { customDomainGuard } from './core/guards/custom-domain.guard';
 import { AppShellComponent } from './shared/components/app-shell.component';
 
 export const routes: Routes = [
   {
     path: 'login',
+    canActivate: [customDomainGuard],
     loadComponent: () => import('./features/auth/login.component').then((m) => m.LoginComponent),
   },
   {
@@ -20,7 +22,7 @@ export const routes: Routes = [
   {
     path: '',
     component: AppShellComponent,
-    canActivate: [authGuard],
+    canActivate: [customDomainGuard, authGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       {

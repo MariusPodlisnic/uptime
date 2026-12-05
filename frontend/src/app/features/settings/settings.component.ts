@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -8,7 +9,7 @@ import { ApiKeyView, CreatedApiKeyResponse } from '../../core/models/api.models'
 @Component({
   selector: 'up-settings',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule],
+  imports: [DatePipe, RouterLink, ReactiveFormsModule],
   template: `
     <div class="mx-auto max-w-5xl space-y-6">
       <div>
@@ -68,7 +69,19 @@ import { ApiKeyView, CreatedApiKeyResponse } from '../../core/models/api.models'
           <div class="text-xs text-rose-400">{{ wsError() }}</div>
         }
 
-        <div class="flex justify-end">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          @if (auth.workspace()?.customDomain; as domain) {
+            <a
+              [routerLink]="['/custom-status']"
+              [queryParams]="{ host: domain }"
+              target="_blank"
+              class="rounded-xl border border-cyan-500/35 bg-cyan-500/10 px-3.5 py-2 text-xs font-medium text-cyan-300 transition hover:bg-cyan-500/20"
+            >
+              Test Custom Domain ({{ domain }}) ↗
+            </a>
+          } @else {
+            <span></span>
+          }
           <button
             type="submit"
             [disabled]="wsForm.invalid"

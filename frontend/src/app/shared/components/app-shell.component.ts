@@ -1,12 +1,14 @@
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, OnDestroy, OnInit, effect, inject } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { SseService } from '../../core/services/sse.service';
+import { ToastService } from '../../core/services/toast.service';
+import { ToastContainerComponent } from './toast-container.component';
 
 @Component({
   selector: 'up-app-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ToastContainerComponent],
   template: `
     <div class="flex min-h-screen bg-surface-950 text-slate-100">
       <!-- Sidebar -->
@@ -138,12 +140,61 @@ import { SseService } from '../../core/services/sse.service';
           <router-outlet />
         </main>
       </div>
+      <up-toast-container />
     </div>
   `,
 })
 export class AppShellComponent implements OnInit, OnDestroy {
   readonly auth = inject(AuthService);
   readonly sse = inject(SseService);
+  private readonly toasts = inject(ToastService);
+  private readonly router = inject(Router);
+
+  constructor() {
+    effect(() => {
+      const inc = this.sse.latestIncident();
+      if (!inc) return;
+      if (inc.type === 'incident.opened') {
+        this.toasts.show({
+          tone: 'danger',
+          title: `Outage Detected · ${inc.monitorName}`,
+          message: inc.rootCauseSummary || inc.title,
+          link: '/incidents',
+          linkLabel: 'Inspect Incident →',
+        }, 9000);
+      } else if (inc.type === 'incident.resolved') {
+        this.toasts.show({
+          tone: 'success',
+          title: `Incident Resolved · ${inc.monitorName}`,
+          message: 'Service probes recovered across active worker regions.',
+          link: '/incidents',
+          linkLabel: 'View Timeline →',
+        }, 7000);
+      } else if (inc.type === 'incident.updated') {
+        this.toasts.show({
+          tone: 'warning',
+          title: `Incident ${inc.status} · ${inc.monitorName}`,
+          message: inc.title,
+          link: '/incidents',
+          linkLabel: 'Open Incidents →',
+        }, 5000);
+      }
+    });
+
+    effect(() => {
+      const wh = this.sse.latestChaosWebhook();
+      if (!wh || this.router.url.startsWith('/chaos')) return;
+      this.toasts.show({
+        tone: 'info',
+        title: `Signed Webhook Delivered (${wh.eventType})`,
+        message: wh.signatureValid
+          ? 'HMAC-SHA256 signature verified at demo webhook sink.'
+          : 'Webhook received with unverified signature.',
+        link: '/chaos',
+        linkLabel: 'Inspect Webhook Sink →',
+      }, 6000);
+    });
+  }
 
   ngOnInit(): void {
     this.sse.connectWorkspace();
