@@ -1,0 +1,21 @@
+#!/bin/sh
+# Minimal Maven Wrapper launcher (downloads Maven from .mvn/wrapper/maven-wrapper.properties if mvn is absent)
+set -e
+
+if command -v mvn >/dev/null 2>&1; then
+  exec mvn "$@"
+fi
+
+WRAPPER_PROPS="$(dirname "$0")/.mvn/wrapper/maven-wrapper.properties"
+DIST_URL=$(grep '^distributionUrl=' "$WRAPPER_PROPS" | cut -d'=' -f2-)
+MAVEN_HOME_CACHE="${HOME}/.m2/wrapper/dists/apache-maven-3.9.9"
+
+if [ ! -x "${MAVEN_HOME_CACHE}/apache-maven-3.9.9/bin/mvn" ]; then
+  echo "Downloading Maven 3.9.9 from ${DIST_URL}..."
+  mkdir -p "${MAVEN_HOME_CACHE}"
+  curl -fsSL "${DIST_URL}" -o "${MAVEN_HOME_CACHE}/maven.zip"
+  unzip -q -o "${MAVEN_HOME_CACHE}/maven.zip" -d "${MAVEN_HOME_CACHE}"
+  rm -f "${MAVEN_HOME_CACHE}/maven.zip"
+fi
+
+exec "${MAVEN_HOME_CACHE}/apache-maven-3.9.9/bin/mvn" "$@"

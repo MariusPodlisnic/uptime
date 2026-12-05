@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: uptimepulse-probe-worker
+  threads:
+    virtual:
+      enabled: true
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+
+server:
+  port: ${SERVER_PORT:8081}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+
+uptimepulse:
+  worker:
+    region: ${UPTIMEPULSE_WORKER_REGION:eu-central}
+    poll-interval-ms: ${UPTIMEPULSE_WORKER_POLL_INTERVAL_MS:1000}
+    batch-size: ${UPTIMEPULSE_WORKER_BATCH_SIZE:50}
+    simulated-jitter-ms: ${UPTIMEPULSE_WORKER_SIMULATED_JITTER_MS:0}
