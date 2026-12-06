@@ -22,7 +22,7 @@ import { MonitorFormDialogComponent } from '../../shared/components/monitor-form
   template: `
     <div class="mx-auto max-w-7xl space-y-6">
       <div class="flex items-center gap-2 text-xs text-slate-400">
-        <a routerLink="/dashboard" class="hover:text-white">← Back to Monitors</a>
+        <a routerLink="/monitoring" class="hover:text-white">← Back to Monitoring</a>
       </div>
 
       @if (loading() && !metrics()) {

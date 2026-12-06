@@ -35,7 +35,7 @@ import { UptimeBarComponent } from '../../shared/components/uptime-bar.component
               </span>
             </span>
             <a
-              routerLink="/dashboard"
+              routerLink="/statistics"
               class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
             >
               Console →

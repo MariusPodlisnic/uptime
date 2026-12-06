@@ -24,11 +24,22 @@ export const routes: Routes = [
     component: AppShellComponent,
     canActivate: [customDomainGuard, authGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      { path: '', pathMatch: 'full', redirectTo: 'statistics' },
+      { path: 'dashboard', redirectTo: 'statistics', pathMatch: 'full' },
       {
-        path: 'dashboard',
+        path: 'statistics',
         loadComponent: () =>
-          import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+          import('./features/statistics/statistics.component').then((m) => m.StatisticsComponent),
+      },
+      {
+        path: 'monitoring',
+        loadComponent: () =>
+          import('./features/monitoring/monitoring.component').then((m) => m.MonitoringComponent),
+      },
+      {
+        path: 'alerting',
+        loadComponent: () =>
+          import('./features/alerting/alerting.component').then((m) => m.AlertingComponent),
       },
       {
         path: 'monitors/:id',
@@ -37,16 +48,8 @@ export const routes: Routes = [
             (m) => m.MonitorDetailComponent
           ),
       },
-      {
-        path: 'incidents',
-        loadComponent: () =>
-          import('./features/incidents/incidents.component').then((m) => m.IncidentsComponent),
-      },
-      {
-        path: 'alerts',
-        loadComponent: () =>
-          import('./features/alerts/alerts.component').then((m) => m.AlertsComponent),
-      },
+      { path: 'incidents', redirectTo: 'alerting', pathMatch: 'full' },
+      { path: 'alerts', redirectTo: 'alerting', pathMatch: 'full' },
       {
         path: 'chaos',
         loadComponent: () =>
@@ -59,5 +62,5 @@ export const routes: Routes = [
       },
     ],
   },
-  { path: '**', redirectTo: 'dashboard' },
+  { path: '**', redirectTo: 'statistics' },
 ];

@@ -190,7 +190,7 @@ export class LoginComponent {
     this.auth.login(email, password).subscribe({
       next: () => {
         this.loading.set(false);
-        this.router.navigateByUrl('/dashboard');
+        this.router.navigateByUrl('/statistics');
       },
       error: (err) => {
         this.loading.set(false);
@@ -206,7 +206,7 @@ export class LoginComponent {
     this.auth.register(this.registerForm.getRawValue()).subscribe({
       next: () => {
         this.loading.set(false);
-        this.router.navigateByUrl('/dashboard');
+        this.router.navigateByUrl('/statistics');
       },
       error: (err) => {
         this.loading.set(false);
